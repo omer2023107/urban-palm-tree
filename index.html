@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اختبار القبول والتقييم الأساسي — فريق وحدة الظل السيبرانية</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', system-ui, sans-serif;
+      background-color: #0b1120;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0 !important;
+      }
+      .no-print { display: none !important; }
+      .glass-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+      }
+      .print-dark { color: #0f172a !important; }
+      .print-muted { color: #475569 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden">
+  <header class="border-b border-slate-800 bg-slate-950/90 sticky top-0 z-20 backdrop-blur no-print">
+    <div class="w-full max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-base sm:text-lg font-extrabold text-amber-400">اختبار قياس المستوى والانضمام — وحدة الظل السيبرانية</h1>
+        <p class="text-xs text-slate-400">اختبار شامل من 30 سؤالاً (صح وخطأ + اختيار متعدد + 3 كتابية) مع تصدير كامل الأسئلة والنتائج PDF</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="btn-export-pdf" class="hidden px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">تصدير النتيجة والإجابات (PDF)</button>
+        <button type="button" id="btn-copy-summary" class="hidden px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">نسخ الملخص</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="w-full max-w-5xl mx-auto px-4 py-6 flex-1 space-y-6">
+    <div id="toast" class="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-sm hidden z-50 px-4 py-3 rounded-xl border text-xs font-bold shadow-xl no-print"></div>
+
+    <!-- Candidate Info -->
+    <section class="glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-white print-dark">بيانات المتقدم</h2>
+          <p class="text-xs text-slate-400 print-muted">يقيس الاختبار الأساسيات في البرمجة، أنظمة التشغيل، الشبكات، قواعد البيانات، البيئات الوهمية، والسحابة.</p>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold print-dark">30 سؤالاً (27 موضوعي + 3 كتابية)</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+        <div>
+          <label for="cand-name" class="block font-semibold text-slate-300 mb-1 print-dark">الاسم الرباعي (4 كلمات) *</label>
+          <input id="cand-name" type="text" placeholder="مثال: عمر عادل الحصن اليماني" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-amber-400 print-dark" />
+        </div>
+        <div>
+          <label for="cand-track" class="block font-semibold text-slate-300 mb-1 print-dark">المجال الأقرب لمهاراتك *</label>
+          <select id="cand-track" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-amber-300 font-bold focus:outline-none focus:border-amber-400 print-dark">
+            <option value="تطوير البرمجيات والواجهات">تطوير البرمجيات والواجهات</option>
+            <option value="أنظمة التشغيل والسيرفرات">أنظمة التشغيل والسيرفرات</option>
+            <option value="الأمن السيبراني والشبكات">الأمن السيبراني والشبكات</option>
+            <option value="قواعد البيانات والتوثيق والاختبار">قواعد البيانات والتوثيق والاختبار</option>
+          </select>
+        </div>
+        <div>
+          <label for="cand-hours" class="block font-semibold text-slate-300 mb-1 print-dark">التفرغ اليومي للفريق *</label>
+          <select id="cand-hours" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-amber-400 print-dark">
+            <option value="أقل من ساعة">أقل من ساعة يومياً</option>
+            <option value="1-2 ساعة">1 إلى 2 ساعة يومياً</option>
+            <option value="3-4 ساعات" selected>3 إلى 4 ساعات يومياً</option>
+            <option value="أكثر من 4 ساعات">أكثر من 4 ساعات يومياً</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Questions Form -->
+    <form id="exam-form" class="space-y-5">
+      <div id="questions-container" class="space-y-5"></div>
+
+      <!-- 3 Direct Written Questions -->
+      <section class="glass-card rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h3 class="text-sm font-extrabold text-sky-300 print-dark">المحور 6: 3 أسئلة كتابية مباشرة (إلزامية)</h3>
+          <span class="text-[11px] text-slate-400 print-muted">اكتب بأسلوبك الخاص</span>
+        </div>
+
+        <div>
+          <label for="written-1" class="block text-xs font-bold text-slate-200 mb-1 print-dark">
+            1. ما هي لغات البرمجة التي تعلّمتها أو عملت بها (مثل Python، C++، HTML/CSS، JavaScript) وما مستوى إجادتك لها؟ *
+          </label>
+          <textarea id="written-1" rows="2" placeholder="اكتب اللغات ومستواك فيها..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-xs text-white focus:outline-none focus:border-amber-400 print-dark"></textarea>
+        </div>
+
+        <div>
+          <label for="written-2" class="block text-xs font-bold text-slate-200 mb-1 print-dark">
+            2. ما هي أنظمة التشغيل وقواعد البيانات والبيئات الوهمية التي استخدمتها (مثل Ubuntu، Windows Server، Kali، VirtualBox، PostgreSQL)؟ *
+          </label>
+          <textarea id="written-2" rows="2" placeholder="اكتب الأنظمة أو القواعد التي تعاملت معها..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-xs text-white focus:outline-none focus:border-amber-400 print-dark"></textarea>
+        </div>
+
+        <div>
+          <label for="written-3" class="block text-xs font-bold text-slate-200 mb-1 print-dark">
+            3. باختصار: ما هي الشبكة وما فائدة الحوسبة السحابية، وما المهمة التي يمكنك إنجازها للفريق خلال 24 ساعة؟ *
+          </label>
+          <textarea id="written-3" rows="2" placeholder="اكتب إجابتك المباشرة هنا..." class="w-full rounded-xl bg-slate-900 border border-slate-700 p-3 text-xs text-white focus:outline-none focus:border-amber-400 print-dark"></textarea>
+        </div>
+      </section>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+        <button type="submit" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold cursor-pointer transition">تصحيح الاختبار وإصدار النتيجة</button>
+        <button type="button" id="btn-reset-exam" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">إعادة تعيين</button>
+      </div>
+    </form>
+
+    <!-- Evaluation Result & Printable Report -->
+    <section id="result-panel" class="hidden glass-card rounded-2xl p-5 space-y-5 border-2 border-emerald-500/40">
+      <div class="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
+        <div>
+          <p class="text-xs text-slate-400 print-muted">تقرير التقييم الشامل — فريق وحدة الظل السيبرانية</p>
+          <h2 id="res-verdict" class="text-xl font-extrabold text-emerald-400 mt-1 print-dark"></h2>
+          <p id="res-meta" class="text-xs text-slate-300 mt-1 print-muted"></p>
+        </div>
+        <div class="text-center px-5 py-3 rounded-2xl bg-slate-900 border border-slate-700">
+          <div id="res-score" class="text-3xl font-extrabold text-amber-400 print-dark">0%</div>
+          <div id="res-raw" class="text-[11px] text-slate-400 print-muted">0 / 27</div>
+        </div>
+      </div>
+
+      <div id="res-axes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2 text-xs">
+        <h3 class="font-extrabold text-sky-300 print-dark">قرار الصلاحية والتوصية:</h3>
+        <p id="res-recommendation" class="text-slate-200 leading-relaxed print-dark"></p>
+        <div id="res-written-out" class="space-y-1.5 text-slate-300 border-t border-slate-800 pt-2 mt-2 print-muted"></div>
+      </div>
+
+      <div class="space-y-2">
+        <h3 class="text-xs font-extrabold text-slate-300 print-dark">تفصيل جميع الإجابات (جاهز للتصدير PDF):</h3>
+        <div id="res-review" class="space-y-2 text-xs"></div>
+      </div>
+
+      <div class="flex flex-wrap gap-3 pt-2 no-print">
+        <button type="button" id="btn-export-pdf-2" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold cursor-pointer">طباعة / تصدير النتيجة بصيغة PDF</button>
+        <button type="button" id="btn-send-to-leader" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold cursor-pointer">إرسال الإجابات مباشرة إلى القائد / البوت</button>
+        <button type="button" id="btn-send-whatsapp" class="px-5 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-white text-xs font-extrabold cursor-pointer">إرسال النتيجة عبر واتساب</button>
+        <button type="button" id="btn-copy-summary-2" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">نسخ ملخص النتيجة</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const QUESTIONS = [
+        // المحور 1: لغات البرمجة والتنسيق في مشروعنا (5 أسئلة)
+        {
+          id: 'q1', axis: 'لغات البرمجة والتنسيق',
+          text: '1. ما هي لغة Python ولماذا نستخدمها في مشروعنا؟',
+          options: [
+            'برنامج لتعديل الصور فقط',
+            'لغة برمجة عالية المستوى تُستخدم في الخوادم، الأتمتة، الأمن السيبراني، والذكاء الاصطناعي',
+            'نوع من كابلات الشبكة',
+            'نظام تشغيل للهواتف'
+          ],
+          correct: 1
+        },
+        {
+          id: 'q2', axis: 'لغات البرمجة والتنسيق',
+          text: '2. ما هي لغة C++ وبماذا تتميز؟',
+          options: [
+            'متصفح إنترنت',
+            'أداة لتصميم الشعارات فقط',
+            'لغة برمجة سريعة وقوية تُستخدم في الأنظمة والبرمجيات عالية الأداء',
+            'بروتوكول بريد إلكتروني'
+          ],
+          correct: 2
+        },
+        {
+          id: 'q3', axis: 'لغات البرمجة والتنسيق',
+          text: '3. (صح أم خطأ) صيغة JSON هي صيغة نصية خفيفة لتبادل البيانات المهيكلة بين الخوادم والتطبيقات.',
+          options: ['صح', 'خطأ'],
+          correct: 0
+        },
+        {
+          id: 'q4', axis: 'لغات البرمجة والتنسيق',
+          text: '4. ما وظيفة لغتي HTML5 وCSS3 في تصميم المواقع واللوحات؟',
+          options: [
+            'تُستخدمان لتبريد معالج الخادم',
+            'HTML5 لبناء هيكل الصفحة ومحتواها، وCSS3 لتنسيق الألوان والتخطيط والتجاوب مع الشاشات',
+            'تُستخدمان لتشفير أقراص ويندوز فقط',
+            'هما اسمان لقاعدة بيانات واحدة'
+          ],
+          correct: 1
+        },
+        {
+          id: 'q5', axis: 'لغات البرمجة والتنسيق',
+          text: '5. أيّ من اللغات التالية يُستخدم عادةً في برمجة السيرفرات والتحكم بها؟',
+          options: [
+            'Microsoft Word وPowerPoint',
+            'PNG وJPEG',
+            'Python وNode.js (JavaScript) وBash',
+            'MP3 وMP4'
+          ],
+          correct: 2
+        },
+
+        // المحور 2: أنظمة التشغيل والسيرفرات (5 أسئلة)
+        {
+          id: 'q6', axis: 'أنظمة التشغيل والسيرفرات',
+          text: '6. ما هو نظام التشغيل (Operating System)؟',
+          options: [
+            'البرنامج الأساسي الذي يدير موارد الجهاز (المعالج والذاكرة والملفات) ويشغّل بقية البرامج',
+            'شاشة العرض الخارجية فقط',
+            'موقع ويب للتواصل الاجتماعي',
+            'مفتاح تشفير مؤقت'
+          ],
+          correct: 0
+        },
+        {
+          id: 'q7', axis: 'أنظمة التشغيل والسيرفرات',
+          text: '7. ما هو الخادم (Server)؟',
+          options: [
+            'بطارية احتياطية للهاتف',
+            'جهاز أو نظام برمجي يقدّم خدمات أو يستضيف تطبيقات وبيانات ويستجيب لطلبات الأجهزة الأخرى',
+            'تطبيق لكتابة الملاحظات فقط',
+            'كابل لتوصيل الطابعة'
+          ],
+          correct: 1
+        },
+        {
+          id: 'q8', axis: 'أنظمة التشغيل والسيرفرات',
+          text: '8. (صح أم خطأ) Linux هو نظام تشغيل مفتوح المصدر، وتُعد Ubuntu من أشهر توزيعاته المستخدمة في السيرفرات.',
+          options: ['صح', 'خطأ'],
+          correct: 0
+        },
+        {
+          id: 'q9', axis: 'أنظمة التشغيل والسيرفرات',
+          text: '9. ما هو نظام Windows Server؟',
+          options: [
+            'لعبة إلكترونية',
+            'برنامج مضاد فيروسات مجاني للهاتف',
+            'إصدار من نظام ويندوز مخصّص لإدارة الخوادم، والشبكات، والصلاحيات، وخدمات الشركات',
+            'لغة برمجة لصفحات الويب'
+          ],
+          correct: 2
+        },
+        {
+          id: 'q10', axis: 'أنظمة التشغيل والسيرفرات',
+          text: '10. ما هو Kali Linux ولماذا يُستخدم؟',
+          options: [
+            'برنامج لتحرير الفيديو',
+            'توزيعة لينكس متخصصة في اختبار الاختراق والأمن السيبراني وفحص الثغرات',
+            'نظام تشغيل خاص بالساعات الذكية',
+            'قاعدة بيانات سحابية'
+          ],
+          correct: 1
+        },
+
+        // المحور 3: الشبكات (LAN / WAN) والبروتوكولات وقواعد البيانات (8 أسئلة)
+        {
+          id: 'q11', axis: 'الشبكات والبروتوكولات وقواعد البيانات',
+          text: '11. ما هي الشبكة (Network) وما وظيفتها؟',
+          options: [
+            'ربط جهازين أو أكثر معاً لتبادل البيانات ومشاركة الموارد والخدمات سلكياً أو لاسلكياً',
+            'مجلد فارغ على سطح المكتب',
+            'نوع من لوحات المفاتيح',
+            'ملف مضغوط بصيغة ZIP'
+          ],
+          correct: 0
+        },
+        {
+          id: 'q12', axis: 'الشبكات والبروتوكولات وقواعد البيانات',
+          text: '12. ما الفرق الأساسي بين شبكة LAN والشبكة الواسعة WAN؟',
+          options: [
+            'LAN تربط أجهزة في نطاق جغرافي محدود (مكتب/منزل/مختبر)، بينما WAN تربط شبكات عبر مدن ودول مثل الإنترنت',
+            'WAN أضيق من LAN ولا تتصل بالإنترنت',
+            'LAN تعمل بالكهرباء وWAN بدون كهرباء',
+            'لا يوجد أي فرق بينهما'
+          ],
+          correct: 0
+        },
+        {
+          id: 'q13', axis: 'الشبكات والبروتوكولات وقواعد البيانات',
+          text: '13. ما وظيفة عنوان IP والمنفذ (Port) في الاتصال الشبكي؟',
+          options: [
+            'IP يحدد عنوان الجهاز على الشبكة، والمنفذ (مثل 443 أو 22) يحدد الخدمة أو التطبيق المستهدف داخل الجهاز',
+            'كلاهما لتغيير ألوان الشاشة',
+            'IP لقياس حجم الذاكرة فقط',
+            'المنفذ هو اسم المستخدم'
+          ],
+          correct: 0
+        },
+        {
+          id: 'q14', axis: 'الشبكات والبروتوكولات وقواعد البيانات',
+          text: '14. (صح أم خطأ) بروتوكول HTTPS ينقل البيانات بين المتصفح والخادم بشكل مشفّر وآمن مقارنةً بـ HTTP.',
+          options: ['صح', 'خطأ'],
+          correct: 0
+        },
+        {
+          id: 'q15', axis: 'الشبكات والبروتوكولات وقواعد البيانات',
+          text: '15. ما وظيفة بروتوكول SSH وبروتوكول API/JSON في مشروعنا؟',
+          options: [
+            'SSH للاتصال الإداري المشفّر بالخادم عن بُعد، وAPI/JSON لتبادل البيانات والأوامر بين الأنظمة والمنصات',
+            'كلاهما لتشغيل المقاطع الصوتية',
+            'SSH لتصميم الصور فقط',
+            'API لحذف قواعد البيانات'
+          ],
+          correct: 0
+        },
+        {
+          id: 'q16', axis: 'الشبكات والبروتوكولات وقواعد البيانات',
+          text: '16. (صح أم خطأ) نظام DNS يحوّل أسماء النطاقات (مثل safe-cloud.vercel.app) إلى عناوين IP يفهمها الحاسوب.',
+          options: ['صح', 'خطأ'],
+          correct: 0
+        },
+        {
+          id: 'q17', axis: 'الشبكات والبروتوكولات وقواعد البيانات',
+          text: '17. ما هي قواعد البيانات (مثل PostgreSQL وSQLite وOracle وTurso)؟',
+          options: [
+            'شاشات لعرض الفيديو فقط',
+            'أنظمة منظّمة لحفظ البيانات، واسترجاعها، وتحديثها، وإدارتها بأمان وسرعة للتطبيقات',
+            'أدوات لرسم الخرائط',
+            'منافذ USB في الكمبيوتر'
+          ],
+          correct: 1
+        },
+        {
+          id: 'q18', axis: 'الشبكات والبروتوكولات وقواعد البيانات',
+          text: '18. (صح أم خطأ) ربط الخوادم عبر نفق مشفّر صادر (Outbound Tunnel) أفضل أمنياً من فتح منافذ الخادم مباشرةً للإنترنت.',
+          options: ['صح', 'خطأ'],
+          correct: 0
+        },
+
+        // المحور 4: بيئات التطوير والبيئات الوهمية (4 أسئلة)
+        {
+          id: 'q19', axis: 'بيئات التطوير والوهمية',
+          text: '19. ما هو برنامج VS Code (Visual Studio Code)؟',
+          options: [
+            'نظام تشغيل بديل لويندوز',
+            'محرر أكواد وبيئة تطوير خفيفة ومجانية لكتابة الكود وتصحيحه وربطه بـ GitHub',
+            'جدار حماية للأجهزة',
+            'شركة استضافة مواقع'
+          ],
+          correct: 1
+        },
+        {
+          id: 'q20', axis: 'بيئات التطوير والوهمية',
+          text: '20. ما هو GitHub؟',
+          options: [
+            'منصة سحابية لاستضافة الأكواد البرمجية، وحفظ نسخها عبر Git، والتعاون الجماعي بين أعضاء الفريق',
+            'برنامج لتنظيف القرص الصلب',
+            'تطبيق مكالمات فيديو',
+            'قاعدة بيانات محلية فقط'
+          ],
+          correct: 0
+        },
+        {
+          id: 'q21', axis: 'بيئات التطوير والوهمية',
+          text: '21. ما هي البيئة الوهمية / الافتراضية (VM) وما هو برنامج VirtualBox؟',
+          options: [
+            'برنامج لإنشاء الصور بالذكاء الاصطناعي',
+            'تقنية لتشغيل نظام تشغيل معزول داخل جهازك؛ وVirtualBox برنامج مجاني لإنشاء وإدارة هذه الأجهزة الوهمية',
+            'شبكة تواصل اجتماعي',
+            'نوع من بطاقات الذاكرة'
+          ],
+          correct: 1
+        },
+        {
+          id: 'q22', axis: 'بيئات التطوير والوهمية',
+          text: '22. (صح أم خطأ) تشغيل الاختبارات الأمنية داخل بيئة افتراضية معزولة (VirtualBox) يحمي الجهاز الأساسي من الأعطال.',
+          options: ['صح', 'خطأ'],
+          correct: 0
+        },
+
+        // المحور 5: السحابة وهجمات السحابة والمواقع (5 أسئلة)
+        {
+          id: 'q23', axis: 'السحابة والهجمات السحابية والمواقع',
+          text: '23. ما هي السحابة الإلكترونية (Cloud Computing) ولماذا نستخدمها؟',
+          options: [
+            'توفير خوادم وتخزين وقواعد بيانات عبر الإنترنت عند الطلب لتشغيل التطبيقات دون شراء عتاد باهظ محلياً',
+            'تخزين الملفات على فلاش ميموري فقط',
+            'نوع من الطابعات اللاسلكية',
+            'تعطيل الإنترنت في المؤسسة'
+          ],
+          correct: 0
+        },
+        {
+          id: 'q24', axis: 'السحابة والهجمات السحابية والمواقع',
+          text: '24. (صح أم خطأ) تتحمل شركات الاستضافة السحابية وحدها مسؤولية أخطاء إعدادات المستخدم وكلمات المرور الضعيفة.',
+          options: ['صح', 'خطأ'],
+          correct: 1
+        },
+        {
+          id: 'q25', axis: 'السحابة والهجمات السحابية والمواقع',
+          text: '25. أيّ من الآتي يُعد من أشهر الهجمات التي تصيب البيئات السحابية والخوادم؟',
+          options: [
+            'تحديث المتصفح بانتظام',
+            'استغلال سوء الإعدادات والصلاحيات المفرطة، وهجمات Brute-Force، وحجب الخدمة DDoS',
+            'تنظيف لوحة المفاتيح',
+            'تفعيل المصادقة الثنائية MFA'
+          ],
+          correct: 1
+        },
+        {
+          id: 'q26', axis: 'السحابة والهجمات السحابية والمواقع',
+          text: '26. ما المقصود بهجوم حقن قواعد البيانات (SQL Injection) وهجوم XSS على المواقع؟',
+          options: [
+            'ثغرات في المواقع تتيح للمهاجم تنفيذ أوامر قاعدة بيانات غير مصرح بها (SQLi) أو حقن شيفرة خبيثة في المتصفح (XSS)',
+            'أدوات لتسريع تحميل الصور في الموقع',
+            'طرق لرفع الملفات على GitHub',
+            'تحديث شهادات HTTPS'
+          ],
+          correct: 0
+        },
+        {
+          id: 'q27', axis: 'السحابة والهجمات السحابية والمواقع',
+          text: '27. (صح أم خطأ) المراقبة المستمرة والفحص الآلي للإعدادات يساعدان على اكتشاف الثغرات قبل استغلالها.',
+          options: ['صح', 'خطأ'],
+          correct: 0
+        }
+      ];
+
+      const axesOrder = [
+        'لغات البرمجة والتنسيق',
+        'أنظمة التشغيل والسيرفرات',
+        'الشبكات والبروتوكولات وقواعد البيانات',
+        'بيئات التطوير والوهمية',
+        'السحابة والهجمات السحابية والمواقع'
+      ];
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, s => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[s]));
+      }
+
+      function showToast(msg, ok) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.className = 'fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-sm z-50 px-4 py-3 rounded-xl border text-xs font-bold shadow-xl no-print ' +
+          (ok ? 'bg-emerald-950/95 border-emerald-500 text-emerald-200' : 'bg-rose-950/95 border-rose-500 text-rose-200');
+        t.classList.remove('hidden');
+        setTimeout(() => t.classList.add('hidden'), 3200);
+      }
+
+      const qContainer = document.getElementById('questions-container');
+      qContainer.innerHTML = axesOrder.map((axis, aIdx) => {
+        const qs = QUESTIONS.filter(q => q.axis === axis);
+        return `
+          <section class="glass-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <h3 class="text-sm font-extrabold text-amber-400 print-dark">المحور ${aIdx + 1}: ${escapeHtml(axis)}</h3>
+              <span class="text-[11px] text-slate-400 print-muted">${qs.length} أسئلة</span>
+            </div>
+            <div class="space-y-4">
+              ${qs.map(q => `
+                <div class="p-3.5 rounded-xl bg-slate-900/75 border border-slate-800 space-y-2">
+                  <p class="text-xs sm:text-sm font-bold text-slate-100 print-dark">${escapeHtml(q.text)}</p>
+                  <div class="grid grid-cols-1 ${q.options.length === 2 ? 'sm:grid-cols-2' : ''} gap-1.5">
+                    ${q.options.map((opt, idx) => `
+                      <label class="flex items-start gap-2 p-2 rounded-lg border border-slate-800 hover:border-slate-600 cursor-pointer text-xs text-slate-300 print-dark">
+                        <input type="radio" name="${q.id}" value="${idx}" class="mt-0.5 accent-amber-500" />
+                        <span>${escapeHtml(opt)}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      let lastSummaryText = '';
+      let lastFullReportText = '';
+
+      document.getElementById('exam-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('cand-name').value.trim();
+        const track = document.getElementById('cand-track').value;
+        const hours = document.getElementById('cand-hours').value;
+        const w1 = document.getElementById('written-1').value.trim();
+        const w2 = document.getElementById('written-2').value.trim();
+        const w3 = document.getElementById('written-3').value.trim();
+
+        const nameWords = name.split(/\s+/).filter(Boolean);
+        if (nameWords.length < 4) {
+          showToast('يرجى كتابة الاسم الرباعي كاملاً (4 كلمات على الأقل).', false);
+          document.getElementById('cand-name').focus();
+          return;
+        }
+        if (w1.length < 10 || w2.length < 10 || w3.length < 10) {
+          showToast('يرجى كتابة إجابات واضحة للأسئلة الكتابية الثلاثة (10 أحرف على الأقل لكل سؤال).', false);
+          return;
+        }
+
+        const missing = QUESTIONS.filter(q => !document.querySelector(`input[name="${q.id}"]:checked`));
+        if (missing.length > 0) {
+          showToast(`بقي ${missing.length} سؤال موضوعي لم يُجب عنه بعد.`, false);
+          return;
+        }
+
+        let totalCorrect = 0;
+        const axisScores = {};
+        axesOrder.forEach(a => axisScores[a] = { ok: 0, total: 0 });
+
+        const reviewRows = QUESTIONS.map(q => {
+          const picked = Number(document.querySelector(`input[name="${q.id}"]:checked`).value);
+          const isOk = picked === q.correct;
+          if (isOk) {
+            totalCorrect++;
+            axisScores[q.axis].ok++;
+          }
+          axisScores[q.axis].total++;
+          return `
+            <div class="p-2.5 rounded-lg border ${isOk ? 'border-emerald-500/35 bg-emerald-500/5' : 'border-rose-500/35 bg-rose-500/5'}">
+              <div class="font-bold ${isOk ? 'text-emerald-300' : 'text-rose-300'} print-dark">${escapeHtml(q.text)} — ${isOk ? '✓ صحيح' : '✕ خطأ'}</div>
+              <div class="text-slate-300 mt-0.5 print-muted">إجابة المتقدم: ${escapeHtml(q.options[picked])}</div>
+              ${!isOk ? `<div class="text-amber-300 mt-0.5 print-dark">الإجابة الصحيحة: ${escapeHtml(q.options[q.correct])}</div>` : ''}
+            </div>
+          `;
+        });
+
+        const pct = Math.round((totalCorrect / QUESTIONS.length) * 100);
+        let verdict = '';
+        let verdictCls = '';
+        let rec = '';
+
+        if (pct >= 80 && hours !== 'أقل من ساعة') {
+          verdict = 'مؤهل بقوة للانضمام إلى الفريق (Accepted)';
+          verdictCls = 'text-xl font-extrabold text-emerald-400 mt-1 print-dark';
+          rec = `المتقدم ${name} يمتلك أساساً قوياً في البرمجة وأنظمة التشغيل والشبكات والسحابة (${pct}%). مناسب للانضمام في مسار "${track}".`;
+        } else if (pct >= 60) {
+          verdict = 'مؤهل مبدئياً بمهام مساندة وتطوير تدريجي (Conditional)';
+          verdictCls = 'text-xl font-extrabold text-amber-400 mt-1 print-dark';
+          rec = `المتقدم ${name} حقق ${pct}%؛ مستواه التأسيسي جيد ويصلح للمساهمة في مهام مساندة (الاختبار، التوثيق، أو المتابعة) ضمن "${track}".`;
+        } else {
+          verdict = 'يحتاج تأسيساً إضافياً قبل المهام التقنية (Not Ready)';
+          verdictCls = 'text-xl font-extrabold text-rose-400 mt-1 print-dark';
+          rec = `المتقدم ${name} حقق ${pct}%؛ يمكن الاستفادة منه في المهام غير التقنية أو التنظيمية فقط إذا توفر تفرغ كافٍ.`;
+        }
+
+        document.getElementById('res-verdict').textContent = verdict;
+        document.getElementById('res-verdict').className = verdictCls;
+        document.getElementById('res-meta').textContent = `الاسم: ${name} | المجال: ${track} | التفرغ: ${hours} | التاريخ: ${new Date().toLocaleDateString('ar-EG')}`;
+        document.getElementById('res-score').textContent = `${pct}%`;
+        document.getElementById('res-raw').textContent = `${totalCorrect} / ${QUESTIONS.length}`;
+
+        document.getElementById('res-axes').innerHTML = axesOrder.map(a => {
+          const st = axisScores[a];
+          return `
+            <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+              <div class="text-slate-400 text-[11px] print-muted">${escapeHtml(a)}</div>
+              <div class="text-lg font-extrabold text-sky-300 mt-1 print-dark">${st.ok} / ${st.total}</div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('res-recommendation').textContent = rec;
+        document.getElementById('res-written-out').innerHTML = `
+          <div><strong>1. لغات البرمجة التي تعلّمها:</strong> ${escapeHtml(w1)}</div>
+          <div><strong>2. الأنظمة والقواعد والبيئات الوهمية:</strong> ${escapeHtml(w2)}</div>
+          <div><strong>3. الشبكة والسحابة ومساهمته للفريق:</strong> ${escapeHtml(w3)}</div>
+        `;
+        document.getElementById('res-review').innerHTML = reviewRows.join('');
+
+        lastFullReportText = [
+          `=== تقرير اختبار الانضمام — وحدة الظل السيبرانية ===`,
+          `المتقدم: ${name} | المجال: ${track} | التفرغ: ${hours}`,
+          `الدرجة النهائية: ${pct}% (${totalCorrect}/${QUESTIONS.length})`,
+          `قرار الصلاحية: ${verdict}`,
+          `المحاور: ` + axesOrder.map(a => `${a}: ${axisScores[a].ok}/${axisScores[a].total}`).join(' | '),
+          ``,
+          `--- الأسئلة الكتابية الثلاثة ---`,
+          `1) لغات البرمجة: ${w1}`,
+          `2) الأنظمة والقواعد: ${w2}`,
+          `3) الشبكة والسحابة والمساهمة: ${w3}`,
+          ``,
+          `--- إجابات الأسئلة الـ 27 ---`,
+          ...QUESTIONS.map(q => {
+            const p = Number(document.querySelector(`input[name="${q.id}"]:checked`).value);
+            return `${q.text} => ${q.options[p]} (${p === q.correct ? 'صحيح' : 'خطأ'})`;
+          })
+        ].join('\n');
+
+        lastSummaryText = [
+          `نتيجة اختبار الانضمام — وحدة الظل السيبرانية`,
+          `المتقدم: ${name} | المجال: ${track} | التفرغ: ${hours}`,
+          `الدرجة: ${pct}% (${totalCorrect}/${QUESTIONS.length}) — ${verdict}`,
+          `المحاور: ` + axesOrder.map(a => `${a}: ${axisScores[a].ok}/${axisScores[a].total}`).join(' | '),
+          `1) اللغات: ${w1}`,
+          `2) الأنظمة والقواعد: ${w2}`,
+          `3) الشبكة والمساهمة: ${w3}`
+        ].join('\n');
+
+        document.getElementById('result-panel').classList.remove('hidden');
+        document.getElementById('btn-export-pdf').classList.remove('hidden');
+        document.getElementById('btn-copy-summary').classList.remove('hidden');
+        document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast('تم التصحيح — يمكنك الآن تصدير النتيجة بصيغة PDF.', true);
+      });
+
+      function exportPdf() {
+        if (document.getElementById('result-panel').classList.contains('hidden')) {
+          showToast('أجب عن الاختبار واضغط تصحيح أولاً قبل التصدير.', false);
+          return;
+        }
+        window.print();
+      }
+
+      async function copySummary() {
+        if (!lastSummaryText) return;
+        try {
+          await navigator.clipboard.writeText(lastSummaryText);
+          showToast('تم نسخ ملخص النتيجة للحافظة.', true);
+        } catch (err) {
+          showToast('تعذر النسخ التلقائي — استخدم زر التصدير PDF.', false);
+        }
+      }
+
+      
+      async function sendAnswersToLeader() {
+        if (!lastFullReportText) {
+          showToast('اضغط تصحيح الاختبار أولاً.', false);
+          return;
+        }
+        const name = document.getElementById('cand-name').value.trim() || 'متقدم جديد';
+        const btn = document.getElementById('btn-send-to-leader');
+        btn.disabled = true;
+        btn.textContent = 'جاري الإرسال المباشر...';
+
+        const payload = {
+          candidate_name: name,
+          track: document.getElementById('cand-track').value,
+          hours: document.getElementById('cand-hours').value,
+          score: document.getElementById('res-score').textContent,
+          verdict: document.getElementById('res-verdict').textContent,
+          full_report: lastFullReportText
+        };
+
+        // 1) Try Vercel Serverless Function (/api/submit-exam -> Telegram Bot in background)
+        try {
+          const tgRes = await fetch('/api/submit-exam', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (tgRes.ok) {
+            showToast('تم إرسال الإجابات والنتيجة مباشرةً إلى بوت التليجرام!', true);
+            btn.textContent = '✓ تم الإرسال إلى البوت بنجاح';
+            return;
+          }
+        } catch (e) {}
+
+        // 2) Background Email fallback via FormSubmit
+        try {
+          const res = await fetch('https://formsubmit.co/ajax/oameradlalhason@gmail.com', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              _subject: `نتيجة اختبار الانضمام: ${name} — وحدة الظل السيبرانية`,
+              _template: 'table',
+              ...payload
+            })
+          });
+          if (res.ok) {
+            showToast('تم إرسال جميع الإجابات والنتيجة في الخلفية إلى بريد قائد الفريق!', true);
+            btn.textContent = '✓ تم الإرسال بنجاح';
+            return;
+          }
+          throw new Error('HTTP ' + res.status);
+        } catch (err) {
+          showToast('تعذر الإرسال التلقائي — استخدم زر واتساب أو صدّر PDF.', false);
+          btn.disabled = false;
+          btn.textContent = 'إرسال الإجابات مباشرة إلى القائد / البوت';
+        }
+      }
+      document.getElementById('btn-send-to-leader').addEventListener('click', sendAnswersToLeader);
+
+      document.getElementById('btn-export-pdf').addEventListener('click', exportPdf);
+      document.getElementById('btn-export-pdf-2').addEventListener('click', exportPdf);
+      document.getElementById('btn-copy-summary').addEventListener('click', copySummary);
+      document.getElementById('btn-copy-summary-2').addEventListener('click', copySummary);
+      document.getElementById('btn-reset-exam').addEventListener('click', () => {
+        document.getElementById('exam-form').reset();
+        document.getElementById('result-panel').classList.add('hidden');
+        document.getElementById('btn-export-pdf').classList.add('hidden');
+        document.getElementById('btn-copy-summary').classList.add('hidden');
+      });
+    })();
+  </script>
+</body>
+</html>
