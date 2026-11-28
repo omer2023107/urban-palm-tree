@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>اختبار القبول والتقييم الأساسي — فريق وحدة الظل السيبرانية</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
@@ -71,7 +72,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
           <label for="cand-name" class="block font-semibold text-slate-300 mb-1 print-dark">الاسم الرباعي (4 كلمات) *</label>
-          <input id="cand-name" type="text" placeholder="مثال: عمر عادل الحصن اليماني" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-amber-400 print-dark" />
+          <input id="cand-name" type="text" placeholder="اكتب اسمك الرباعي هنا" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-white focus:outline-none focus:border-amber-400 print-dark" />
         </div>
         <div>
           <label for="cand-track" class="block font-semibold text-slate-300 mb-1 print-dark">المجال الأقرب لمهاراتك *</label>
@@ -128,7 +129,7 @@
       </section>
 
       <div class="flex flex-wrap items-center justify-between gap-3 no-print">
-        <button type="submit" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold cursor-pointer transition">تصحيح الاختبار وإصدار النتيجة</button>
+        <button type="submit" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold cursor-pointer transition">تصحيح وإرسال النتيجة مباشرة</button>
         <button type="button" id="btn-reset-exam" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">إعادة تعيين</button>
       </div>
     </form>
@@ -615,7 +616,8 @@
         document.getElementById('btn-export-pdf').classList.remove('hidden');
         document.getElementById('btn-copy-summary').classList.remove('hidden');
         document.getElementById('result-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        showToast('تم التصحيح — يمكنك الآن تصدير النتيجة بصيغة PDF.', true);
+        showToast('تم التصحيح وجاري إرسال النتيجة تلقائياً...', true);
+        sendAnswersToLeader();
       });
 
       function exportPdf() {
@@ -637,15 +639,37 @@
       }
 
       
+      async function generateResultPdfBase64(filename) {
+        if (typeof html2pdf === 'undefined') return null;
+        const el = document.getElementById('result-panel');
+        const opt = {
+          margin: 8,
+          filename: filename,
+          image: { type: 'jpeg', quality: 0.88 },
+          html2canvas: { scale: 1.5, useCORS: true, backgroundColor: '#0b1120' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        const worker = html2pdf().set(opt).from(el).toPdf();
+        const pdf = await worker.get('pdf');
+        const dataUri = pdf.output('datauristring');
+        return dataUri.split(',')[1] || null;
+      }
+
       async function sendAnswersToLeader() {
         if (!lastFullReportText) {
           showToast('اضغط تصحيح الاختبار أولاً.', false);
           return;
         }
-        const name = document.getElementById('cand-name').value.trim() || 'متقدم جديد';
+        const name = document.getElementById('cand-name').value.trim() || 'متقدم';
         const btn = document.getElementById('btn-send-to-leader');
         btn.disabled = true;
-        btn.textContent = 'جاري الإرسال المباشر...';
+        btn.textContent = 'جاري تجهيز ملف PDF وإرساله للبوت...';
+
+        let pdfBase64 = null;
+        const safeFile = `exam-result-${Date.now()}.pdf`;
+        try {
+          pdfBase64 = await generateResultPdfBase64(safeFile);
+        } catch (e) { pdfBase64 = null; }
 
         const payload = {
           candidate_name: name,
@@ -653,10 +677,12 @@
           hours: document.getElementById('cand-hours').value,
           score: document.getElementById('res-score').textContent,
           verdict: document.getElementById('res-verdict').textContent,
+          filename: safeFile,
+          pdf_base64: pdfBase64,
           full_report: lastFullReportText
         };
 
-        // 1) Try Vercel Serverless Function (/api/submit-exam -> Telegram Bot in background)
+        // 1) Send graded PDF + summary to Telegram Bot via Vercel Serverless Function
         try {
           const tgRes = await fetch('/api/submit-exam', {
             method: 'POST',
@@ -664,8 +690,8 @@
             body: JSON.stringify(payload)
           });
           if (tgRes.ok) {
-            showToast('تم إرسال الإجابات والنتيجة مباشرةً إلى بوت التليجرام!', true);
-            btn.textContent = '✓ تم الإرسال إلى البوت بنجاح';
+            showToast('تم إرسال ملف الـ PDF المصحّح إلى بوت التليجرام بنجاح!', true);
+            btn.textContent = '✓ تم إرسال الـ PDF إلى البوت';
             return;
           }
         } catch (e) {}
@@ -678,17 +704,21 @@
             body: JSON.stringify({
               _subject: `نتيجة اختبار الانضمام: ${name} — وحدة الظل السيبرانية`,
               _template: 'table',
-              ...payload
+              candidate_name: name,
+              track: payload.track,
+              score: payload.score,
+              verdict: payload.verdict,
+              full_report: lastFullReportText
             })
           });
           if (res.ok) {
-            showToast('تم إرسال جميع الإجابات والنتيجة في الخلفية إلى بريد قائد الفريق!', true);
+            showToast('تم إرسال الإجابات إلى البريد الإلكتروني (ويمكنك حفظ PDF من الزر الأخضر).', true);
             btn.textContent = '✓ تم الإرسال بنجاح';
             return;
           }
           throw new Error('HTTP ' + res.status);
         } catch (err) {
-          showToast('تعذر الإرسال التلقائي — استخدم زر واتساب أو صدّر PDF.', false);
+          showToast('تعذر الإرسال التلقائي — استخدم زر حفظ PDF أو واتساب.', false);
           btn.disabled = false;
           btn.textContent = 'إرسال الإجابات مباشرة إلى القائد / البوت';
         }
