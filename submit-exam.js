@@ -2,8 +2,8 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const token = process.env.9030718336:AAHEwE_X7FN7vHRn6ZVjxqwnaaWHXzYxShE;
+  const chatId = process.env.9030718336;
   if (!token || !chatId) {
     return res.status(503).json({ error: 'Telegram env vars not configured' });
   }
