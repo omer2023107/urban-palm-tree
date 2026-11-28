@@ -2,10 +2,10 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
-  const token = process.env.9030718336:AAHEwE_X7FN7vHRn6ZVjxqwnaaWHXzYxShE;
-  const chatId = process.env.9030718336;
+  const token = process.env.TELEGRAM_BOT_TOKEN || '9030718336:AAHEwE_X7FN7vHRn6ZVjxqwnaaWHXzYxShE';
+  const chatId = process.env.TELEGRAM_CHAT_ID || '8433474667';
   if (!token || !chatId) {
-    return res.status(503).json({ error: 'Telegram env vars not configured' });
+    return res.status(503).json({ error: 'Telegram config missing' });
   }
   try {
     const { full_report, candidate_name, track, score, verdict, pdf_base64, filename } = req.body || {};
@@ -34,7 +34,8 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({ chat_id: chatId, text })
     });
     if (!tgResp.ok) {
-      return res.status(502).json({ error: 'Telegram API error' });
+      const errBody = await tgResp.text();
+      return res.status(502).json({ error: 'Telegram API error', detail: errBody });
     }
     return res.status(200).json({ ok: true, mode: 'text' });
   } catch (err) {
